@@ -8,9 +8,19 @@ from .training import train
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train the M4 proprioceptive A-JEPA baseline")
-    parser.add_argument("--train-npz", required=True, help="NPZ containing normalized M2 training windows")
-    parser.add_argument("--val-npz", required=True, help="NPZ containing normalized M2 validation windows")
+    parser = argparse.ArgumentParser(
+        description="Train the M4 proprioceptive A-JEPA baseline"
+    )
+    parser.add_argument(
+        "--train-npz",
+        required=True,
+        help="NPZ containing normalized M2 training windows",
+    )
+    parser.add_argument(
+        "--val-npz",
+        required=True,
+        help="NPZ containing normalized M2 validation windows",
+    )
     parser.add_argument("--output-dir", default="runs/m4_baseline")
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--batch-size", type=int, default=64)
@@ -20,8 +30,19 @@ def main() -> None:
     parser.add_argument("--projector-dim", type=int, default=512)
     parser.add_argument("--hidden-dim", type=int, default=512)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--prediction-loss", choices=["smooth_l1", "cosine"], default="smooth_l1")
-    parser.add_argument("--disable-vicreg", action="store_true", help="Run a prediction-only baseline ablation")
+    parser.add_argument(
+        "--prediction-loss", choices=["smooth_l1", "cosine"], default="smooth_l1"
+    )
+    parser.add_argument(
+        "--disable-vicreg",
+        action="store_true",
+        help="Run a prediction-only baseline ablation",
+    )
+    parser.add_argument(
+        "--state-only",
+        action="store_true",
+        help="Disable action conditioning for the state-only ablation",
+    )
     args = parser.parse_args()
 
     train_data = WindowArrays.from_npz(args.train_npz)
@@ -34,6 +55,7 @@ def main() -> None:
         projector_dim=args.projector_dim,
         hidden_dim=args.hidden_dim,
         max_horizon=int(train_data.action_sequence.shape[1]),
+        use_actions=not args.state_only,
     )
     loss_config = LossConfig(
         prediction=args.prediction_loss,
@@ -47,6 +69,7 @@ def main() -> None:
         seed=args.seed,
     )
 
+    print(f"  Action conditioning: {'disabled' if args.state_only else 'enabled'}")
     print("M4 dataset shapes:")
     for name, value in train_data.as_dict().items():
         print(f"  train/{name}: {value.shape}")

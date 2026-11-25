@@ -46,9 +46,7 @@ class ProprioAJEPA(eqx.Module):
             key=keys[1],
         )
         action_input_dim = (
-            config.max_horizon * config.action_dim
-            + config.max_horizon
-            + 1
+            config.max_horizon * config.action_dim + config.max_horizon + 1
         )
         action_encoder = eqx.nn.MLP(
             in_size=action_input_dim,
@@ -115,8 +113,22 @@ class ProprioAJEPA(eqx.Module):
         action_mask: jax.Array,
         horizon: jax.Array,
     ) -> jax.Array:
-        action_latent = self.encode_actions(action_sequence, action_mask, horizon)
-        return self.predictor(jnp.concatenate([context_latent, action_latent], axis=-1))
+        if self.config.use_actions:
+            action_latent = self.encode_actions(
+                action_sequence,
+                action_mask,
+                horizon,
+            )
+        else:
+            # Keep the predictor input dimension unchanged.
+            action_latent = jnp.zeros_like(context_latent)
+
+        return self.predictor(
+            jnp.concatenate(
+                [context_latent, action_latent],
+                axis=-1,
+            )
+        )
 
     def project(self, latent: jax.Array) -> jax.Array:
         return self.projector(latent)

@@ -14,6 +14,7 @@ class ModelConfig:
     hidden_dim: int = 512
     mlp_depth: int = 2
     max_horizon: int = 20
+    use_actions: bool = True
 
 
 @dataclass(frozen=True)
