@@ -196,6 +196,8 @@ def _evaluate(
     persistence_errors = []
     jepa_errors = []
 
+    horizon_values = []
+
     # 3. Evaluate the dataset ONCE.
     for batch in iter_batches(
         dataset, batch_size, shuffle=False, seed=seed, drop_last=True
@@ -244,6 +246,10 @@ def _evaluate(
 
         persistence_errors.append(np.asarray(jax.device_get(persistence_error)))
         jepa_errors.append(np.asarray(jax.device_get(jepa_error)))
+
+        horizon_values.append(
+            np.asarray(jax.device_get(jax_batch["horizon"])).reshape(-1)
+        )
 
         # Projected representations.
         prediction_projection = jax.vmap(online.project)(prediction)
@@ -354,8 +360,31 @@ def _evaluate(
         cosine_values = np.concatenate(latent_cosine_similarities)
         latent_distance_values = np.concatenate(latent_distances)
 
-        persistence_mse = float(np.mean(np.concatenate(persistence_errors)))
-        jepa_mse = float(np.mean(np.concatenate(jepa_errors)))
+        persistence_error_array = np.concatenate(persistence_errors)
+        jepa_error_array = np.concatenate(jepa_errors)
+        horizon_array = np.concatenate(horizon_values)
+
+        persistence_mse = float(np.mean(persistence_error_array))
+        jepa_mse = float(np.mean(jepa_error_array))
+
+        # Horizon-wise evaluation.
+        for horizon in np.unique(horizon_array):
+            mask = horizon_array == horizon
+
+            horizon_jepa_mse = float(np.mean(jepa_error_array[mask]))
+
+            horizon_persistence_mse = float(np.mean(persistence_error_array[mask]))
+
+            horizon_ratio = horizon_jepa_mse / (horizon_persistence_mse + 1e-8)
+
+            diagnostics.update(
+                {
+                    f"horizon_{int(horizon)}_samples": int(np.sum(mask)),
+                    f"horizon_{int(horizon)}_jepa_mse": horizon_jepa_mse,
+                    f"horizon_{int(horizon)}_persistence_mse": horizon_persistence_mse,
+                    f"horizon_{int(horizon)}_jepa_vs_persistence_ratio": horizon_ratio,
+                }
+            )
 
         diagnostics.update(
             {

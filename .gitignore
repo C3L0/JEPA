@@ -152,6 +152,9 @@ data/*.pkl
 data/*.parquet
 data/*.json
 data/*.mp4
+
+run/*
+
 .DS_Store
 
 aloha_static_coffee_new/

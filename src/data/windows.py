@@ -22,7 +22,7 @@ class EpisodeAwareWindowDataset:
         context_length: int = 10,
         min_horizon: int = 5,
         max_horizon: int = 20,
-        random_horizon: bool = True,
+        random_horizon: bool = False,
         fixed_horizon: int = 10,
         seed: int = 42,
     ) -> None:
